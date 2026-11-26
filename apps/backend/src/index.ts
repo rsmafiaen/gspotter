@@ -3,7 +3,7 @@ import { startStandaloneServer } from '@apollo/server/standalone'
 
 import { builder } from './builder.js'
 import { createContext } from './context.js'
-import './schema/schema.js'
+import './schema/index.js'
 
 const server = new ApolloServer({
   schema: builder.toSchema(),

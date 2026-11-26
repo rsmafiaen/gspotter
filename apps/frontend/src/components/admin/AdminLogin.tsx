@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { Button } from '#/components/ui/Button'
 import { FormField, inputClassName } from '#/components/ui/FormField'
 import { signInAdmin } from '#/lib/admin-auth'
+import { usePageTitle } from '#/lib/use-page-title'
 
 interface AdminLoginProps {
   onAuthenticated: () => void
@@ -14,6 +15,8 @@ export function AdminLogin({ onAuthenticated }: AdminLoginProps) {
   const passwordRef = useRef<HTMLInputElement>(null)
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+
+  usePageTitle('G-Spotter Admin')
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

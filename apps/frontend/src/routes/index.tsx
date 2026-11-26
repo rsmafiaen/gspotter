@@ -17,6 +17,7 @@ import {
   searchFiltersToQueryParams,
 } from '#/lib/search-filters'
 import { useDistanceVenues } from '#/lib/use-distance-venues'
+import { usePageTitle } from '#/lib/use-page-title'
 import { useUserLocation } from '#/lib/use-user-location'
 import type { SearchFilters as SearchFilterValues } from '#/types/search'
 
@@ -106,6 +107,8 @@ function App() {
     () => venuesFromPages(data).map(venueToSearchResult),
     [data],
   )
+
+  usePageTitle('G-Spotter')
 
   return (
     <main

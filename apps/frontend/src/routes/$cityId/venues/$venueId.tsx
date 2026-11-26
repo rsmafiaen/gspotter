@@ -10,18 +10,45 @@ import { ViewVenue } from '#/components/ViewVenue'
 import ClientVenueMap from '#/components/ClientVenueMap'
 import { VenuePrices } from '#/components/VenuePrices'
 import { venuesQueryOptions } from '#/graphql/venues'
+import { usePageTitle } from '#/lib/use-page-title'
+import type { venue } from '#/types/venue'
 
 export const Route = createFileRoute('/$cityId/venues/$venueId')({
   // Prefetch during SSR: the venue page used to paint a loading shell first, so
   // the footer moved and the map tiles became the LCP element.
-  loader: ({ context }) =>
-    context.queryClient.prefetchQuery(venuesQueryOptions),
+  loader: async ({ context, params }) => {
+    await context.queryClient.prefetchQuery(venuesQueryOptions)
+
+    const data = context.queryClient.getQueryData<{ venue: venue[] }>(
+      venuesQueryOptions.queryKey,
+    )
+    const current = data?.venue.find(
+      (candidate) =>
+        candidate.id === params.venueId && candidate.city.id === params.cityId,
+    )
+
+    return { venueName: current?.name ?? null }
+  },
+  head: ({ loaderData }) => ({
+    meta: [
+      {
+        title: loaderData?.venueName
+          ? `${loaderData.venueName} - G-Spotter`
+          : 'G-Spotter',
+      },
+    ],
+  }),
   component: VenuePage,
 })
 
 function VenuePage() {
   const { cityId, venueId } = Route.useParams()
   const { data, isPending, isError } = useQuery(venuesQueryOptions)
+  const current = data?.venue.find(
+    (candidate) => candidate.id === venueId && candidate.city.id === cityId,
+  )
+
+  usePageTitle(current ? `${current.name} - G-Spotter` : 'G-Spotter')
 
   if (isPending) {
     return (
@@ -39,9 +66,7 @@ function VenuePage() {
     )
   }
 
-  const current = data.venue.find((candidate) => candidate.id === venueId)
-
-  if (!current || current.city.id !== cityId) {
+  if (!current) {
     return (
       <PageShell>
         <p>Venue not found in this city.</p>

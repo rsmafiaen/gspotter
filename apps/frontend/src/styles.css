@@ -559,9 +559,11 @@ a {
   z-index: 900;
 }
 
-/* Keep the zoom controls clear of the collapsed mobile venue sheet. */
+/* Keep the zoom controls and attribution clear of the collapsed mobile venue
+ * sheet. Only the full-screen map pages have that sheet, so scope the offset
+ * to their map container. The venue page map has no sheet. */
 @media (max-width: 1023px) {
-  .leaflet-bottom.leaflet-right {
+  #map .leaflet-bottom.leaflet-right {
     bottom: 4.75rem;
   }
 }

@@ -90,7 +90,7 @@ function VenuePage() {
       />
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <ViewVenue venue={venueToSearchResult(current)} />
+        <ViewVenue venue={venueToSearchResult(current)} showDirections />
         <section
           aria-label={`Map showing ${current.name}`}
           className="h-72 overflow-hidden rounded-2xl bg-(--surface-strong) p-2 lg:h-auto"

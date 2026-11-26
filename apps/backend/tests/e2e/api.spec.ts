@@ -91,6 +91,110 @@ test('city query returns Trondheim and its map coordinates', async ({
   )
 })
 
+test('cityById query returns the city, or null for an unknown id', async ({
+  request,
+}) => {
+  const suffix = randomUUID()
+  let cityId: string | undefined
+
+  try {
+    const created = await prisma.city.create({
+      data: {
+        name: `zz city by id ${suffix}`,
+        country: 'NO',
+        centreLat: 59.9139,
+        centreLon: 10.7522,
+      },
+    })
+    cityId = created.id
+
+    const { cityById } = await query<{
+      cityById: { id: string; name: string; lat: number; lon: number } | null
+    }>(
+      request,
+      `
+        query CityById($id: String!) {
+          cityById(id: $id) {
+            id
+            name
+            lat
+            lon
+          }
+        }
+      `,
+      { id: cityId },
+    )
+
+    expect(cityById).toEqual({
+      id: cityId,
+      name: created.name,
+      lat: 59.9139,
+      lon: 10.7522,
+    })
+
+    const missing = await query<{ cityById: null }>(
+      request,
+      `
+        query CityById($id: String!) {
+          cityById(id: $id) {
+            id
+          }
+        }
+      `,
+      { id: '00000000-0000-0000-0000-000000000000' },
+    )
+
+    expect(missing.cityById).toBeNull()
+  } finally {
+    if (cityId) {
+      await prisma.city.delete({ where: { id: cityId } }).catch(() => {})
+    }
+  }
+})
+
+test('citySearch returns existing cities with their country', async ({
+  request,
+}) => {
+  const { citySearch } = await adminQuery<{
+    citySearch: {
+      id: string | null
+      name: string
+      country: string
+      displayName: string | null
+      lat: number
+      lon: number
+    }[]
+  }>(
+    request,
+    `
+      query CitySearch($name: String!) {
+        citySearch(name: $name) {
+          id
+          name
+          country
+          displayName
+          lat
+          lon
+        }
+      }
+    `,
+    { name: 'Trondheim' },
+  )
+
+  expect(citySearch).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: expect.any(String),
+        name: 'Trondheim',
+        country: 'NO',
+        lat: expect.any(Number),
+        lon: expect.any(Number),
+      }),
+    ]),
+  )
+  expect(citySearch.every((city) => city.id !== null)).toBe(true)
+})
+
 test('venue query returns its related city, hours, prices, and reviews', async ({
   request,
 }) => {
@@ -109,6 +213,7 @@ test('venue query returns its related city, hours, prices, and reviews', async (
     const city = await prisma.city.create({
       data: {
         name: cityName,
+        country: 'AU',
         centreLat: latitude,
         centreLon: longitude,
       },
@@ -119,6 +224,7 @@ test('venue query returns its related city, hours, prices, and reviews', async (
       data: {
         name: venueName,
         address: 'Testveien 1',
+        longAddress: 'Testveien 1',
         lat: latitude,
         lon: longitude,
         cityId: city.id,
@@ -156,6 +262,7 @@ test('venue query returns its related city, hours, prices, and reviews', async (
     const { venue: venues } = await query<{
       venue: {
         name: string
+        longAddress: string
         city: { name: string }
         openingHours: { days: string[] }[]
         pricesSighted: { price: number }[]
@@ -167,6 +274,7 @@ test('venue query returns its related city, hours, prices, and reviews', async (
         query {
           venue {
             name
+            longAddress
             city {
               name
             }
@@ -193,6 +301,7 @@ test('venue query returns its related city, hours, prices, and reviews', async (
     }
 
     expect(createdVenue.city.name).toBe(cityName)
+    expect(createdVenue.longAddress).toBe('Testveien 1')
     expect(createdVenue.openingHours).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -725,20 +834,27 @@ test('createPriceSighting rejects an unknown venue', async ({ request }) => {
   expect(body.errors?.[0]?.message).toBe(`Unknown venue: ${unknownVenueId}`)
 })
 
-test('findOrCreateCity reuses matching places and separates same-named cities', async ({
+test('createCity reuses matching places and separates same-named cities', async ({
   request,
 }) => {
   const name = `Playwright ${randomUUID()}`
   const displayName = `${name}, Testland`
   const variables = {
-    input: { name, displayName, lat: 59.1234, lon: 10.5678 },
+    input: {
+      name,
+      displayName,
+      country: 'NO',
+      lat: 59.1234,
+      lon: 10.5678,
+    },
   }
 
   try {
-    const { findOrCreateCity } = await adminQuery<{
-      findOrCreateCity: {
+    const { createCity } = await adminQuery<{
+      createCity: {
         id: string
         name: string
+        country: string
         displayName: string | null
         lat: number
         lon: number
@@ -746,10 +862,11 @@ test('findOrCreateCity reuses matching places and separates same-named cities', 
     }>(
       request,
       `
-        mutation FindOrCreateCity($input: MutationFindOrCreateCityInput!) {
-          findOrCreateCity(input: $input) {
+        mutation CreateCity($input: MutationCreateCityInput!) {
+          createCity(input: $input) {
             id
             name
+            country
             displayName
             lat
             lon
@@ -759,21 +876,22 @@ test('findOrCreateCity reuses matching places and separates same-named cities', 
       variables,
     )
 
-    expect(findOrCreateCity).toMatchObject({
+    expect(createCity).toMatchObject({
       id: expect.any(String),
       name,
+      country: 'NO',
       displayName,
       lat: 59.1234,
       lon: 10.5678,
     })
 
     const second = await adminQuery<{
-      findOrCreateCity: { id: string }
+      createCity: { id: string }
     }>(
       request,
       `
-        mutation FindOrCreateCity($input: MutationFindOrCreateCityInput!) {
-          findOrCreateCity(input: $input) {
+        mutation CreateCity($input: MutationCreateCityInput!) {
+          createCity(input: $input) {
             id
           }
         }
@@ -781,16 +899,17 @@ test('findOrCreateCity reuses matching places and separates same-named cities', 
       variables,
     )
 
-    expect(second.findOrCreateCity.id).toBe(findOrCreateCity.id)
+    expect(second.createCity.id).toBe(createCity.id)
 
     const otherPlace = await adminQuery<{
-      findOrCreateCity: { id: string; displayName: string | null }
+      createCity: { id: string; country: string; displayName: string | null }
     }>(
       request,
       `
-        mutation FindOrCreateCity($input: MutationFindOrCreateCityInput!) {
-          findOrCreateCity(input: $input) {
+        mutation CreateCity($input: MutationCreateCityInput!) {
+          createCity(input: $input) {
             id
+            country
             displayName
           }
         }
@@ -799,14 +918,16 @@ test('findOrCreateCity reuses matching places and separates same-named cities', 
         input: {
           name,
           displayName: `${name}, Anotherland`,
+          country: 'US',
           lat: 40.7128,
           lon: -74.006,
         },
       },
     )
 
-    expect(otherPlace.findOrCreateCity.id).not.toBe(findOrCreateCity.id)
-    expect(otherPlace.findOrCreateCity.displayName).toBe(`${name}, Anotherland`)
+    expect(otherPlace.createCity.id).not.toBe(createCity.id)
+    expect(otherPlace.createCity.country).toBe('US')
+    expect(otherPlace.createCity.displayName).toBe(`${name}, Anotherland`)
 
     const cities = await prisma.city.findMany({ where: { name } })
     expect(cities).toHaveLength(2)
@@ -815,13 +936,18 @@ test('findOrCreateCity reuses matching places and separates same-named cities', 
   }
 })
 
-test('findOrCreateCity requires an admin user', async ({ request }) => {
+test('createCity requires an admin user', async ({ request }) => {
   const response = await request.post('/', {
     data: {
       query: `
         mutation {
-          findOrCreateCity(
-            input: { name: "Playwright city", lat: 59.1234, lon: 10.5678 }
+          createCity(
+            input: {
+              name: "Playwright city"
+              country: "NO"
+              lat: 59.1234
+              lon: 10.5678
+            }
           ) {
             id
           }
@@ -898,6 +1024,7 @@ test('updateVenue updates venue details and replaces opening hours', async ({
     const city = await prisma.city.create({
       data: {
         name: `zz update city ${suffix}`,
+        country: 'NO',
         displayName: `zz update city ${suffix}, Testland`,
         centreLat: 59.1234,
         centreLon: 10.5678,
@@ -909,6 +1036,7 @@ test('updateVenue updates venue details and replaces opening hours', async ({
       data: {
         name: `zz update venue ${suffix}`,
         address: 'Testveien 3',
+        longAddress: 'Testveien 3',
         lat: 59.1234,
         lon: 10.5678,
         cityId: city.id,
@@ -931,6 +1059,7 @@ test('updateVenue updates venue details and replaces opening hours', async ({
         id: string
         name: string
         address: string
+        longAddress: string
         city: { id: string }
         openingHours: { days: string[] }[]
       }
@@ -942,6 +1071,7 @@ test('updateVenue updates venue details and replaces opening hours', async ({
             id
             name
             address
+            longAddress
             city {
               id
             }
@@ -956,6 +1086,7 @@ test('updateVenue updates venue details and replaces opening hours', async ({
           id: venue.id,
           name: updatedName,
           address: 'Testveien 3',
+          longAddress: 'Testveien 3, 0150 Oslo, Norway',
           cityId: city.id,
           openingHours: [
             {
@@ -972,6 +1103,7 @@ test('updateVenue updates venue details and replaces opening hours', async ({
       id: venue.id,
       name: updatedName,
       address: 'Testveien 3',
+      longAddress: 'Testveien 3, 0150 Oslo, Norway',
       city: { id: city.id },
       openingHours: [expect.objectContaining({ days: ['TUE'] })],
     })
@@ -982,6 +1114,7 @@ test('updateVenue updates venue details and replaces opening hours', async ({
     })
 
     expect(stored?.name).toBe(updatedName)
+    expect(stored?.longAddress).toBe('Testveien 3, 0150 Oslo, Norway')
     expect(stored?.openingHours).toHaveLength(1)
     expect(stored?.openingHours[0]?.days).toEqual([Day.TUE])
   } finally {
@@ -1058,6 +1191,7 @@ test('deleteVenue removes the venue and all of its related records', async ({
     const city = await prisma.city.create({
       data: {
         name: `zz delete city ${suffix}`,
+        country: 'NO',
         centreLat: 59.9139,
         centreLon: 10.7522,
       },
@@ -1068,6 +1202,7 @@ test('deleteVenue removes the venue and all of its related records', async ({
       data: {
         name: `zz delete venue ${suffix}`,
         address: 'Testveien 2',
+        longAddress: 'Testveien 2',
         lat: 59.9139,
         lon: 10.7522,
         cityId: city.id,

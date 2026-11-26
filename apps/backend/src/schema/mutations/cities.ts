@@ -18,7 +18,7 @@ function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
 }
 
 builder.mutationFields((t) => ({
-  findOrCreateCity: t.prismaFieldWithInput({
+  createCity: t.prismaFieldWithInput({
     type: 'City',
     input: {
       name: t.input.string({ required: true }),
@@ -26,6 +26,10 @@ builder.mutationFields((t) => ({
         required: false,
         description:
           'Full place name from Nominatim, including region and country.',
+      }),
+      country: t.input.string({
+        required: true,
+        description: 'ISO 3166-1 alpha-2 country code, for example NO.',
       }),
       lat: t.input.float({
         required: true,
@@ -41,12 +45,20 @@ builder.mutationFields((t) => ({
 
       const name = args.input.name.trim()
       const displayName = args.input.displayName?.trim() || null
+      const country = args.input.country.trim().toUpperCase()
       const { lat, lon } = args.input
 
       if (!name) {
         throw new GraphQLError('City name is required', {
           extensions: { code: 'BAD_USER_INPUT' },
         })
+      }
+
+      if (!/^[A-Z]{2}$/.test(country)) {
+        throw new GraphQLError(
+          'country must be a two-letter ISO 3166-1 alpha-2 code',
+          { extensions: { code: 'BAD_USER_INPUT' } },
+        )
       }
 
       if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
@@ -65,6 +77,10 @@ builder.mutationFields((t) => ({
         where: {
           name: {
             equals: name,
+            mode: 'insensitive',
+          },
+          country: {
+            equals: country,
             mode: 'insensitive',
           },
         },
@@ -87,6 +103,7 @@ builder.mutationFields((t) => ({
         data: {
           name,
           displayName,
+          country,
           centreLat: lat,
           centreLon: lon,
         },

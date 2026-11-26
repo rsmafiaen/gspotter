@@ -16,6 +16,7 @@ const mockGraphqlFetch = vi.mocked(graphqlFetch)
 const VENUE = makeVenue({
   name: 'Old Pub',
   address: 'Old Street 1',
+  longAddress: 'Old Street 1, 0150 Oslo, Norway',
   openingHours: [
     {
       days: ['MON'],
@@ -42,6 +43,9 @@ describe('EditVenueForm', () => {
 
     expect(await screen.findByLabelText('Venue name')).toHaveValue('Old Pub')
     expect(await screen.findByLabelText('Address')).toHaveValue('Old Street 1')
+    expect(await screen.findByLabelText('Long address')).toHaveValue(
+      'Old Street 1, 0150 Oslo, Norway',
+    )
 
     await user.clear(await screen.findByLabelText('Venue name'))
     await user.type(screen.getByLabelText('Venue name'), 'Updated Pub')
@@ -55,6 +59,7 @@ describe('EditVenueForm', () => {
             id: 'venue-1',
             name: 'Updated Pub',
             address: 'Old Street 1',
+            longAddress: 'Old Street 1, 0150 Oslo, Norway',
             cityId: 'trondheim',
             openingHours: [
               {

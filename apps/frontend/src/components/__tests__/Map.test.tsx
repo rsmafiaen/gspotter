@@ -127,6 +127,23 @@ describe('Map', () => {
     expect(screen.getByTestId('map')).toHaveAttribute('data-zoom', '11')
   })
 
+  it('flies to a new centre when the city changes', async () => {
+    const { rerender } = render(
+      <Map center={{ lat: 63.4305, lon: 10.3951 }} zoom={13} />,
+    )
+
+    flyTo.mockClear()
+
+    rerender(<Map center={{ lat: 59.9139, lon: 10.7522 }} zoom={13} />)
+
+    await waitFor(() => {
+      expect(flyTo).toHaveBeenCalledWith([59.9139, 10.7522], 13, {
+        duration: 1.2,
+        easeLinearity: 0.25,
+      })
+    })
+  })
+
   it('deduplicates venues with the same name and coordinates', () => {
     const venue = makeSearchResult()
 

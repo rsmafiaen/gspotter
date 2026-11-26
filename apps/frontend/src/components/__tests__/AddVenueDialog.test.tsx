@@ -1,11 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  CITY_PLACE_SEARCH,
-  CITY_SEARCH,
-  FIND_OR_CREATE_CITY,
-} from '#/graphql/cities'
+import { CITY_COMBINED_SEARCH, CREATE_CITY } from '#/graphql/cities'
 import { graphqlFetch } from '#/graphql/client'
 import { CREATE_VENUE } from '#/graphql/venues'
 import { renderWithProviders } from '#/test/render'
@@ -21,37 +17,38 @@ const mockGraphqlFetch = vi.mocked(graphqlFetch)
 const CITY: City = {
   id: 'city-1',
   name: 'Trondheim',
+  country: 'NO',
   displayName: null,
   lat: 63.4305,
   lon: 10.3951,
 }
 
+const CITY_PLACE: CityPlace = {
+  id: CITY.id,
+  name: CITY.name,
+  country: CITY.country,
+  displayName: CITY.displayName ?? null,
+  lat: CITY.lat,
+  lon: CITY.lon,
+}
+
 interface MockApiOptions {
-  cities?: City[]
-  places?: CityPlace[]
+  results?: CityPlace[]
   createdCity?: City
 }
 
-function mockApi({
-  cities = [],
-  places = [],
-  createdCity,
-}: MockApiOptions = {}) {
+function mockApi({ results = [], createdCity }: MockApiOptions = {}) {
   mockGraphqlFetch.mockImplementation(async (query) => {
-    if (query === CITY_SEARCH) {
-      return { city: cities }
+    if (query === CITY_COMBINED_SEARCH) {
+      return { citySearch: results }
     }
 
-    if (query === CITY_PLACE_SEARCH) {
-      return { cityPlaceSearch: places }
-    }
-
-    if (query === FIND_OR_CREATE_CITY) {
+    if (query === CREATE_CITY) {
       if (!createdCity) {
-        throw new Error('findOrCreateCity was not expected')
+        throw new Error('createCity was not expected')
       }
 
-      return { findOrCreateCity: createdCity }
+      return { createCity: createdCity }
     }
 
     if (query === CREATE_VENUE) {
@@ -77,7 +74,7 @@ async function selectCity(
 ) {
   await user.type(screen.getByLabelText('City'), 'Tro')
 
-  await user.click(await screen.findByRole('button', { name: 'Trondheim' }))
+  await user.click(await screen.findByRole('button', { name: /Trondheim/ }))
 }
 
 function submitForm(dialog: HTMLElement) {
@@ -130,12 +127,12 @@ describe('AddVenueDialog', () => {
   })
 
   it('selects the first city result when Enter is pressed', async () => {
-    mockApi({ cities: [CITY] })
+    mockApi({ results: [CITY_PLACE] })
 
     const { user } = await openDialog()
 
     await user.type(screen.getByLabelText('City'), 'Tro')
-    await screen.findByRole('button', { name: 'Trondheim' })
+    await screen.findByRole('button', { name: /Trondheim/ })
     await user.keyboard('{Enter}')
 
     expect(
@@ -144,7 +141,7 @@ describe('AddVenueDialog', () => {
   })
 
   it('requires every opening-hours entry to have days and times', async () => {
-    mockApi({ cities: [CITY] })
+    mockApi({ results: [CITY_PLACE] })
 
     const { user, dialog } = await openDialog()
 
@@ -165,7 +162,7 @@ describe('AddVenueDialog', () => {
   })
 
   it('searches for a city and submits the venue with opening hours', async () => {
-    mockApi({ cities: [CITY] })
+    mockApi({ results: [CITY_PLACE] })
 
     const { user, dialog, queryClient } = await openDialog()
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
@@ -182,9 +179,11 @@ describe('AddVenueDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add venue' }))
 
     await waitFor(() => {
-      expect(mockGraphqlFetch).toHaveBeenCalledWith(CITY_SEARCH, {
-        name: 'Tro',
-      })
+      expect(mockGraphqlFetch).toHaveBeenCalledWith(
+        CITY_COMBINED_SEARCH,
+        { name: 'Tro' },
+        expect.any(String),
+      )
       expect(mockGraphqlFetch).toHaveBeenCalledWith(
         CREATE_VENUE,
         {
@@ -212,49 +211,39 @@ describe('AddVenueDialog', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['venues'] })
   })
 
-  it('does not duplicate database cities in the Nominatim results', async () => {
-    mockApi({
-      cities: [CITY],
-      places: [
-        {
-          name: 'Trondheim',
-          displayName: 'Trondheim, Trøndelag, Norge',
-          lat: 63.4305,
-          lon: 10.3951,
-        },
-      ],
-    })
+  it('shows the country for local city results', async () => {
+    mockApi({ results: [CITY_PLACE] })
 
     const { user } = await openDialog()
 
     await user.type(screen.getByLabelText('City'), 'Tro')
 
-    await screen.findByRole('button', { name: 'Trondheim' })
-    await waitFor(() => {
-      expect(mockGraphqlFetch).toHaveBeenCalledWith(CITY_PLACE_SEARCH, {
-        name: 'Tro',
-      })
-    })
+    const option = await screen.findByRole('option')
 
-    expect(screen.getAllByRole('option')).toHaveLength(1)
+    expect(option).toHaveTextContent('Trondheim')
+    expect(option).toHaveTextContent('🇳🇴')
+    expect(option).toHaveTextContent('Norway')
   })
 
-  it('merges database and Nominatim results, keeping database cities first', async () => {
-    const place = {
+  it('creates a city from the combined search results', async () => {
+    const place: CityPlace = {
+      id: null,
       name: 'Bergen',
+      country: 'NO',
       displayName: 'Bergen, Vestland, Norge',
       lat: 60.3943055,
       lon: 5.3259192,
     }
-    const createdCity = {
+    const createdCity: City = {
       id: 'city-bergen',
       name: 'Bergen',
+      country: place.country,
       displayName: place.displayName,
       lat: place.lat,
       lon: place.lon,
     }
 
-    mockApi({ cities: [CITY], places: [place], createdCity })
+    mockApi({ results: [place], createdCity })
 
     const { user, dialog } = await openDialog()
 
@@ -265,22 +254,26 @@ describe('AddVenueDialog', () => {
     const externalOption = await screen.findByRole('button', {
       name: /Bergen, Vestland, Norge/,
     })
-    const options = screen.getAllByRole('option')
-    expect(options[0]).toHaveTextContent('Trondheim')
-    expect(options[1]).toHaveTextContent('Bergen')
+
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    expect(externalOption).toHaveTextContent('Bergen')
+    expect(externalOption).toHaveTextContent('Norway')
 
     await user.click(externalOption)
 
     await waitFor(() => {
-      expect(mockGraphqlFetch).toHaveBeenCalledWith(CITY_PLACE_SEARCH, {
-        name: 'Bergen',
-      })
       expect(mockGraphqlFetch).toHaveBeenCalledWith(
-        FIND_OR_CREATE_CITY,
+        CITY_COMBINED_SEARCH,
+        { name: 'Bergen' },
+        expect.any(String),
+      )
+      expect(mockGraphqlFetch).toHaveBeenCalledWith(
+        CREATE_CITY,
         {
           input: {
             name: place.name,
             displayName: place.displayName,
+            country: place.country,
             lat: place.lat,
             lon: place.lon,
           },

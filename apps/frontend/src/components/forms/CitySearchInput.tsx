@@ -7,18 +7,15 @@ import {
 import { useEffect, useId, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
+import { CountryLabel } from '#/components/CountryLabel'
 import { FormField, inputClassName } from '#/components/ui/FormField'
-import {
-  CITY_PLACE_SEARCH,
-  CITY_SEARCH,
-  FIND_OR_CREATE_CITY,
-} from '#/graphql/cities'
+import { CITY_COMBINED_SEARCH, CREATE_CITY } from '#/graphql/cities'
+import type { CitySearchResponse } from '#/graphql/cities'
 import { graphqlFetch } from '#/graphql/client'
 import { useDebounce } from '#/lib/use-debounce'
 import type { City, CityPlace } from '#/types/city'
 
 const DEBOUNCE_MS = 1000
-const MIN_EXTERNAL_SEARCH_LENGTH = 2
 
 interface CitySearchInputProps {
   value: City | null
@@ -28,39 +25,17 @@ interface CitySearchInputProps {
   createCityToken?: string
 }
 
-type CitySuggestion =
-  | { key: string; name: string; displayName?: string | null; city: City }
-  | { key: string; name: string; displayName: string; place: CityPlace }
+function toExistingCity(place: CityPlace): City | null {
+  if (!place.id) return null
 
-function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180
-  const latDelta = toRadians(bLat - aLat)
-  const lonDelta = toRadians(bLon - aLon)
-  const a =
-    Math.sin(latDelta / 2) ** 2 +
-    Math.cos(toRadians(aLat)) *
-      Math.cos(toRadians(bLat)) *
-      Math.sin(lonDelta / 2) ** 2
-
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-
-function isKnownCity(place: CityPlace, cities: City[]) {
-  const placeName = place.name.toLocaleLowerCase('nb-NO')
-  const placeDisplayName = place.displayName.toLocaleLowerCase('nb-NO')
-
-  return cities.some((city) => {
-    if (city.name.toLocaleLowerCase('nb-NO') !== placeName) return false
-
-    if (
-      city.displayName &&
-      city.displayName.toLocaleLowerCase('nb-NO') === placeDisplayName
-    ) {
-      return true
-    }
-
-    return distanceKm(place.lat, place.lon, city.lat, city.lon) <= 25
-  })
+  return {
+    id: place.id,
+    name: place.name,
+    displayName: place.displayName,
+    country: place.country,
+    lat: place.lat,
+    lon: place.lon,
+  }
 }
 
 export function CitySearchInput({
@@ -90,53 +65,28 @@ export function CitySearchInput({
     setCityError(null)
   }, [value])
 
-  const {
-    data: dbData,
-    isFetching: isDbFetching,
-    isError: isDbError,
-    isPlaceholderData: isDbPlaceholderData,
-  } = useQuery({
+  const { data, isFetching, isError, isPlaceholderData } = useQuery({
     queryKey: ['citySearch', debouncedTerm],
     queryFn: () =>
-      graphqlFetch<{ city: City[] }>(CITY_SEARCH, { name: debouncedTerm }),
+      graphqlFetch<CitySearchResponse>(
+        CITY_COMBINED_SEARCH,
+        { name: debouncedTerm },
+        createCityToken,
+      ),
     enabled: value === null && debouncedTerm.length > 0,
     placeholderData: keepPreviousData,
     retry: 1,
   })
 
-  const dbCities = isDbPlaceholderData ? [] : (dbData?.city ?? [])
-  const waitingForDebounce = term.trim() !== debouncedTerm
-
-  // The local results and the Nominatim results are combined, so both known
-  // cities and new places are visible in the same list.
-  const shouldSearchPlaces =
-    value === null &&
-    debouncedTerm.length >= MIN_EXTERNAL_SEARCH_LENGTH &&
-    !waitingForDebounce
-
-  const {
-    data: placesData,
-    isFetching: isPlacesFetching,
-    isPending: isPlacesPending,
-    isError: isPlacesError,
-  } = useQuery({
-    queryKey: ['cityPlaces', debouncedTerm],
-    queryFn: () =>
-      graphqlFetch<{ cityPlaceSearch: CityPlace[] }>(CITY_PLACE_SEARCH, {
-        name: debouncedTerm,
-      }),
-    enabled: shouldSearchPlaces,
-    retry: 1,
-  })
-
   const { mutateAsync: createCity, isPending: isCreatingCity } = useMutation({
     mutationFn: (place: CityPlace) =>
-      graphqlFetch<{ findOrCreateCity: City }>(
-        FIND_OR_CREATE_CITY,
+      graphqlFetch<{ createCity: City }>(
+        CREATE_CITY,
         {
           input: {
             name: place.name,
             displayName: place.displayName,
+            country: place.country,
             lat: place.lat,
             lon: place.lon,
           },
@@ -149,30 +99,12 @@ export function CitySearchInput({
     },
   })
 
-  const places = shouldSearchPlaces ? (placesData?.cityPlaceSearch ?? []) : []
-  const newPlaces = places.filter((place) => !isKnownCity(place, dbCities))
-  const searchingPlaces =
-    shouldSearchPlaces && (isPlacesFetching || isPlacesPending)
-  const isSearching = waitingForDebounce || isDbFetching || searchingPlaces
-
-  const suggestions: CitySuggestion[] = [
-    ...dbCities.map((city) => ({
-      key: city.id,
-      name: city.name,
-      displayName: city.displayName,
-      city,
-    })),
-    ...newPlaces.map((place, index) => ({
-      key: `place-${index}-${place.lat}-${place.lon}`,
-      name: place.name,
-      displayName: place.displayName,
-      place,
-    })),
-  ]
-
+  const waitingForDebounce = term.trim() !== debouncedTerm
+  // Results from the previous term are hidden while the new one loads.
+  const suggestions = isPlaceholderData ? [] : (data?.citySearch ?? [])
   const hasSuggestions = suggestions.length > 0
-  const searchFailed =
-    !hasSuggestions && (isDbError || (shouldSearchPlaces && isPlacesError))
+  const isSearching = waitingForDebounce || isFetching
+  const searchFailed = !hasSuggestions && isError
 
   const activeSuggestion =
     activeIndex >= 0 && activeIndex < suggestions.length
@@ -193,8 +125,8 @@ export function CitySearchInput({
     setCityError(null)
 
     try {
-      const { findOrCreateCity } = await createCity(place)
-      select(findOrCreateCity)
+      const { createCity: createdCity } = await createCity(place)
+      select(createdCity)
     } catch (error) {
       setCityError(
         error instanceof Error
@@ -204,15 +136,17 @@ export function CitySearchInput({
     }
   }
 
-  function choose(suggestion: CitySuggestion) {
+  function choose(place: CityPlace) {
     if (isCreatingCity) return
 
-    if ('city' in suggestion) {
-      select(suggestion.city)
+    const existingCity = toExistingCity(place)
+
+    if (existingCity) {
+      select(existingCity)
       return
     }
 
-    void selectPlace(suggestion.place)
+    void selectPlace(place)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -243,6 +177,10 @@ export function CitySearchInput({
         <div className="flex items-center justify-between gap-2 rounded-xl bg-(--chip-bg) px-3 py-2 text-sm">
           <span>
             <span className="block font-semibold">{value.name}</span>
+            <CountryLabel
+              country={value.country}
+              className="block text-xs text-(--sea-ink-soft)"
+            />
             {value.displayName && value.displayName !== value.name && (
               <span className="block text-xs text-(--sea-ink-soft)">
                 {value.displayName}
@@ -330,7 +268,10 @@ export function CitySearchInput({
             {!searchFailed &&
               suggestions.map((suggestion, index) => (
                 <li
-                  key={suggestion.key}
+                  key={
+                    suggestion.id ??
+                    `place-${index}-${suggestion.lat}-${suggestion.lon}`
+                  }
                   id={`${listId}-option-${index}`}
                   role="option"
                   aria-selected={activeIndex === index}
@@ -346,6 +287,10 @@ export function CitySearchInput({
                     }`}
                   >
                     <span className="block">{suggestion.name}</span>
+                    <CountryLabel
+                      country={suggestion.country}
+                      className="block text-xs text-(--sea-ink-soft)"
+                    />
                     {suggestion.displayName &&
                       suggestion.displayName !== suggestion.name && (
                         <span className="block text-xs text-(--sea-ink-soft)">

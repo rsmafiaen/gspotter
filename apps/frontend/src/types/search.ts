@@ -36,10 +36,12 @@ export interface SearchResult {
   cityName: string | null
   type: 'venue' | 'city'
   name: string
+  country?: string | null
   lat: number
   lon: number
   distanceKm?: number | null
   address: string | null
+  longAddress?: string | null
   openingHours: SearchOpeningHours[] | null
   openingHoursNotes?: SearchOpeningHoursNote[] | null
   latestPriceSighting: SearchPriceSighting | null

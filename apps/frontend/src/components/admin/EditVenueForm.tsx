@@ -19,6 +19,7 @@ interface UpdateVenueInput {
   id: string
   name: string
   address: string
+  longAddress: string
   cityId: string
   openingHours: {
     days: string[]
@@ -41,6 +42,7 @@ function cityFromVenue(current: venue): City {
   return {
     id: current.city.id,
     name: current.city.name,
+    country: current.city.country,
     displayName: current.city.displayName ?? null,
     lat: current.city.lat,
     lon: current.city.lon,
@@ -60,10 +62,12 @@ function openingHoursFromVenue(current: venue): OpeningHoursDraft[] {
 export function EditVenueForm({ venue, onSaved }: EditVenueFormProps) {
   const nameId = useId()
   const addressId = useId()
+  const longAddressId = useId()
   const errorId = useId()
 
   const [name, setName] = useState(venue.name)
   const [address, setAddress] = useState(venue.address)
+  const [longAddress, setLongAddress] = useState(venue.longAddress)
   const [city, setCity] = useState<City | null>(cityFromVenue(venue))
   const [openingHours, setOpeningHours] = useState<OpeningHoursDraft[]>(
     openingHoursFromVenue(venue),
@@ -107,6 +111,7 @@ export function EditVenueForm({ venue, onSaved }: EditVenueFormProps) {
 
     const trimmedName = name.trim()
     const trimmedAddress = address.trim()
+    const trimmedLongAddress = longAddress.trim() || trimmedAddress
 
     if (!trimmedName) {
       setError('Please enter a venue name.')
@@ -141,6 +146,7 @@ export function EditVenueForm({ venue, onSaved }: EditVenueFormProps) {
         id: venue.id,
         name: trimmedName,
         address: trimmedAddress,
+        longAddress: trimmedLongAddress,
         cityId: city.id,
         openingHours: openingHours.map((entry) => ({
           days: entry.days,
@@ -187,6 +193,25 @@ export function EditVenueForm({ venue, onSaved }: EditVenueFormProps) {
           />
         </FormField>
       </div>
+
+      <FormField
+        label="Long address"
+        htmlFor={longAddressId}
+        hint="Full address used for Google Maps directions. It is refreshed automatically when the street address or city changes."
+      >
+        <input
+          id={longAddressId}
+          type="text"
+          value={longAddress}
+          onChange={(event) => {
+            setLongAddress(event.target.value)
+            setSaved(false)
+          }}
+          maxLength={300}
+          placeholder="e.g. Øvre Bakklandet 66, 7048 Trondheim, Norway"
+          className={inputClassName}
+        />
+      </FormField>
 
       <CitySearchInput
         value={city}

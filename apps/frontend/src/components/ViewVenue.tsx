@@ -1,3 +1,4 @@
+import { IconRouteSquare } from '@tabler/icons-react'
 import { HarpIcon } from '#/components/HarpIcon'
 import {
   formatOpeningDays,
@@ -7,8 +8,15 @@ import { formatPrice } from '#/lib/format-price'
 import { useUserTimeZone } from '#/lib/use-user-time-zone'
 import type { SearchResult } from '#/types/search'
 
-export function ViewVenue({ venue }: { venue: SearchResult }) {
+export function ViewVenue({
+  venue,
+  showDirections = false,
+}: {
+  venue: SearchResult
+  showDirections?: boolean
+}) {
   const timeZone = useUserTimeZone()
+  const directionsAddress = venue.longAddress || venue.address
 
   return (
     <article className="rounded-2xl bg-(--surface-strong) p-5 text-(--sea-ink)">
@@ -33,7 +41,26 @@ export function ViewVenue({ venue }: { venue: SearchResult }) {
           </p>
         )}
       </div>
-      <p className="mt-1 text-sm text-(--sea-ink-soft)">{venue.address}</p>
+
+      {showDirections && directionsAddress ? (
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-(--sea-ink-soft)">
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+              directionsAddress,
+            )}`}
+            target="_blank"
+            rel="noreferrer"
+            title={directionsAddress}
+            aria-label="Get directions"
+            className="inline-flex items-center gap-1 font-bold text-(--lagoon-deep) hover:underline"
+          >
+            <span>{venue.address}</span>
+            <IconRouteSquare aria-hidden="true" className="size-4" />
+          </a>
+        </p>
+      ) : (
+        <p className="mt-1 text-sm text-(--sea-ink-soft)">{venue.address}</p>
+      )}
       {venue.latestPriceSighting && (
         <p className="mt-3 text-sm">
           <span className="font-semibold">Latest price:</span>{' '}

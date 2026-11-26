@@ -15,11 +15,13 @@ export const CREATE_VENUE = `
       id
       name
       address
+      longAddress
       lat
       lon
       city {
         id
         name
+        country
         lat
         lon
       }
@@ -33,11 +35,13 @@ export const UPDATE_VENUE = `
       id
       name
       address
+      longAddress
       lat
       lon
       city {
         id
         name
+        country
         lat
         lon
       }
@@ -62,11 +66,13 @@ export const GET_VENUE = `
       id
       name
       address
+      longAddress
       lat
       lon
       city {
         id
         name
+        country
         displayName
         lat
         lon
@@ -136,11 +142,13 @@ export const GET_CITY_VENUES = `
       id
       name
       address
+      longAddress
       lat
       lon
       city {
         id
         name
+        country
         lat
         lon
       }

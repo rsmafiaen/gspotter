@@ -14,6 +14,7 @@ import {
   venuesFromPages,
 } from '#/graphql/venues'
 import { usePageTitle } from '#/lib/use-page-title'
+import { countryLabel } from '#/lib/country'
 import type { City } from '#/types/city'
 
 export const Route = createFileRoute('/admin/')({
@@ -95,15 +96,19 @@ export function AdminDashboard() {
             className={inputClassName}
           >
             <option value="">All cities</option>
-            {cities.map((city) => (
-              <option
-                key={city.id}
-                value={city.id}
-                title={city.displayName ?? undefined}
-              >
-                {city.name}
-              </option>
-            ))}
+            {cities.map((city) => {
+              const country = countryLabel(city.country)
+
+              return (
+                <option
+                  key={city.id}
+                  value={city.id}
+                  title={city.displayName ?? undefined}
+                >
+                  {country ? `${city.name} · ${country}` : city.name}
+                </option>
+              )
+            })}
           </select>
         </FormField>
 

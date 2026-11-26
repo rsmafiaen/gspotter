@@ -5,6 +5,7 @@ builder.prismaObject('Venue', {
     id: t.exposeString('id'),
     name: t.exposeString('name'),
     address: t.exposeString('address'),
+    longAddress: t.exposeString('longAddress'),
     lat: t.exposeFloat('lat'),
     lon: t.exposeFloat('lon'),
     openingHours: t.relation('openingHours'),

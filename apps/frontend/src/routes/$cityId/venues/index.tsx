@@ -1,5 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { SetStateAction } from 'react'
 
 import CityVenuesSidebar from '#/components/CityVenuesSidebar'
@@ -8,8 +9,8 @@ import MockLocationNotice from '#/components/MockLocationNotice'
 import SearchBox from '#/components/SearchBox'
 import SearchFilters from '#/components/SearchFilters'
 import { venueToSearchResult } from '#/components/VenueCard'
+import { cityByIdQueryOptions } from '#/graphql/cities'
 import { venueCountFromPages, venuesFromPages } from '#/graphql/venues'
-import type { Coordinates } from '#/lib/location'
 import {
   parseSearchQueryParams,
   searchFiltersFromQueryParams,
@@ -22,11 +23,25 @@ import type { SearchFilters as SearchFilterValues } from '#/types/search'
 
 export const Route = createFileRoute('/$cityId/venues/')({
   validateSearch: parseSearchQueryParams,
+  // Load the city before rendering so its name and centre are available on
+  // first paint (including SSR), and the venue query never starts without the
+  // correct city coordinates.
+  loader: ({ context, params }) =>
+    context.queryClient.prefetchQuery(cityByIdQueryOptions(params.cityId)),
   component: CityVenuesPage,
 })
 
 function CityVenuesPage() {
   const { cityId } = Route.useParams()
+
+  // Keep the same view mounted while switching cities so the map can fly over
+  // to the new city instead of remounting at its centre. Per-city data resets
+  // through the city id in the query keys and the radius reset in
+  // useDistanceVenues.
+  return <CityVenuesView cityId={cityId} />
+}
+
+function CityVenuesView({ cityId }: { cityId: string }) {
   const navigate = Route.useNavigate()
   const searchFilters = Route.useSearch({
     select: searchFiltersFromQueryParams,
@@ -39,8 +54,16 @@ function CityVenuesPage() {
     refreshLocation,
   } = useUserLocation()
   const sentinelRef = useRef<HTMLDivElement>(null)
-  const [cityCoordinates, setCityCoordinates] = useState<Coordinates | null>(
-    null,
+
+  // Read the city itself instead of inferring it from the venue results. The
+  // venue query needs the new city's centre immediately when switching cities,
+  // otherwise it searches the new city around the previous city's coordinates.
+  const { data: city, isPending: isCityPending } = useQuery(
+    cityByIdQueryOptions(cityId),
+  )
+  const cityCoordinates = useMemo(
+    () => (city ? { lat: city.lat, lon: city.lon } : null),
+    [city],
   )
 
   const updateSearchFilters = useCallback(
@@ -61,6 +84,7 @@ function CityVenuesPage() {
   const {
     data,
     isPending,
+    isPlaceholderData,
     isError,
     isFetchNextPageError,
     hasMorePages,
@@ -71,7 +95,7 @@ function CityVenuesPage() {
     cityId,
     filters: searchFilters,
     coordinates: cityCoordinates,
-    enabled: true,
+    enabled: !isCityPending,
   })
 
   useEffect(() => {
@@ -102,38 +126,20 @@ function CityVenuesPage() {
     return () => observer.disconnect()
   }, [hasMorePages, isFetchingNextPage, loadMore])
 
-  const venues = useMemo(() => venuesFromPages(data), [data])
-  const totalVenues = venueCountFromPages(data) ?? venues.length
-  const knownCity = useRef<{ name: string; lat: number; lon: number } | null>(
-    null,
+  // While a city change is in flight the query keeps the previous city's
+  // venues as placeholder data. Hide them so the list and markers always match
+  // the city shown in the heading.
+  const venues = useMemo(
+    () => (isPlaceholderData ? [] : venuesFromPages(data)),
+    [data, isPlaceholderData],
   )
-
-  if (venues[0]) {
-    knownCity.current = {
-      name: venues[0].city.name,
-      lat: venues[0].city.lat,
-      lon: venues[0].city.lon,
-    }
-  }
-
-  const city = knownCity.current
+  const totalVenues = isPlaceholderData
+    ? 0
+    : (venueCountFromPages(data) ?? venues.length)
   const cityName = city?.name ?? null
-  const center =
-    cityCoordinates ?? (city ? { lat: city.lat, lon: city.lon } : null)
   const venueResults = useMemo(() => venues.map(venueToSearchResult), [venues])
 
   usePageTitle(cityName ? `${cityName} - G-Spotter` : 'G-Spotter')
-
-  useEffect(() => {
-    const cityVenue = venues.at(0)
-
-    if (!cityVenue) return
-
-    setCityCoordinates(
-      (current) =>
-        current ?? { lat: cityVenue.city.lat, lon: cityVenue.city.lon },
-    )
-  }, [venues])
 
   return (
     <main
@@ -149,7 +155,7 @@ function CityVenuesPage() {
           nearby={venueResults}
           userLocation={coordinates}
           isMockLocation={usingMockLocation}
-          center={center}
+          center={cityCoordinates}
           zoom={13}
           flyToUser={false}
           onRadiusChange={setRadiusFromMap}
@@ -167,7 +173,7 @@ function CityVenuesPage() {
           cityName={cityName}
           venues={venueResults}
           totalVenues={totalVenues}
-          isPending={isPending}
+          isPending={isPending || isPlaceholderData}
           isError={isError}
           hasMorePages={hasMorePages}
           isFetchingNextPage={isFetchingNextPage}

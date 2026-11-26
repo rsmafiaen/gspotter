@@ -25,6 +25,7 @@ async function main() {
   await prisma.city.create({
     data: {
       name: 'Trondheim',
+      country: 'NO',
       centreLon: 10.3951,
       centreLat: 63.4305,
       venues: {
@@ -32,6 +33,7 @@ async function main() {
           {
             name: 'Den Gode Nabo',
             address: 'Øvre Bakklandet 66',
+            longAddress: 'Øvre Bakklandet 66, 7016 Trondheim, Norway',
             lat: 63.42794,
             lon: 10.40268,
             openingHours: {
@@ -92,6 +94,7 @@ async function main() {
           {
             name: 'Studentersamfundet (Daglighallen)',
             address: 'Elgeseter gate 1',
+            longAddress: 'Elgeseter gate 1, 7030 Trondheim, Norway',
             lat: 63.422339,
             lon: 10.395522,
             openingHours: {
@@ -159,6 +162,7 @@ async function main() {
           {
             name: 'Three Lions English Pub',
             address: 'Brattørgata 12B',
+            longAddress: 'Brattørgata 12B, 7010 Trondheim, Norway',
             lat: 63.43409,
             lon: 10.40114,
             openingHours: {
@@ -208,6 +212,7 @@ async function main() {
           {
             name: 'Cafe Dublin',
             address: 'Kongens gate 15',
+            longAddress: 'Kongens gate 15, 7013 Trondheim, Norway',
             lat: 63.43039,
             lon: 10.39259,
             openingHours: {
@@ -262,6 +267,7 @@ async function main() {
           {
             name: 'Sukkerhuset',
             address: 'Sverres gate 15',
+            longAddress: 'Sverres gate 15, 7012 Trondheim, Norway',
             lat: 63.42859,
             lon: 10.38974,
             openingHours: {
@@ -311,6 +317,7 @@ async function main() {
           {
             name: 'Mellomveien',
             address: 'Mellomveien 16',
+            longAddress: 'Mellomveien 16, 7067 Trondheim, Norway',
             lat: 63.43795,
             lon: 10.42824,
             openingHours: {
@@ -360,6 +367,7 @@ async function main() {
           {
             name: 'Kieglekroa',
             address: 'Kongens gate 30',
+            longAddress: 'Kongens gate 30, 7012 Trondheim, Norway',
             lat: 63.43122,
             lon: 10.39078,
             openingHours: {
@@ -430,6 +438,7 @@ async function main() {
   await prisma.city.create({
     data: {
       name: 'Oslo',
+      country: 'NO',
       centreLon: 10.7522,
       centreLat: 59.9139,
       venues: {
@@ -437,6 +446,7 @@ async function main() {
           {
             name: 'The Dubliner Folk Pub',
             address: 'Rådhusgata 28',
+            longAddress: 'Rådhusgata 28, 0151 Oslo, Norway',
             lat: 59.909831,
             lon: 10.740738,
             openingHours: {
@@ -484,6 +494,7 @@ async function main() {
           {
             name: 'Tilt',
             address: 'Badstugata 6',
+            longAddress: 'Badstugata 6, 0183 Oslo, Norway',
             lat: 59.916211,
             lon: 10.750614,
             openingHours: {

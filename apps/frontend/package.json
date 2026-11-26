@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
+    "@tabler/icons-react": "^3.53.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-devtools": "latest",
     "@tanstack/react-query": "latest",
@@ -24,6 +25,7 @@
     "@tanstack/react-router-devtools": "latest",
     "@tanstack/react-router-ssr-query": "latest",
     "@tanstack/react-start": "latest",
+    "i18n-iso-countries": "^7.14.0",
     "leaflet": "^1.9.4",
     "maplibre-gl": "^5.24.0",
     "nitro": "3.0.260610-beta",

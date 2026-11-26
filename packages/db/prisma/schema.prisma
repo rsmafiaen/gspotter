@@ -46,11 +46,12 @@ enum Day {
 }
 
 model Venue {
-  id      String @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  name    String
-  address String
-  lat     Float
-  lon     Float
+  id          String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name        String
+  address     String
+  longAddress String
+  lat         Float
+  lon         Float
 
   openingHours      OpeningHours[]
   openingHoursNotes OpeningHoursNote[]
@@ -61,6 +62,7 @@ model Venue {
   pricesSighted PriceSighting[]
   reviews       Review[]
 
+  @@unique([name, address, cityId], map: "venue_unique_name_and_address")
   @@map("venue")
 }
 
@@ -89,6 +91,7 @@ model OpeningHoursNote {
 
 model City {
   id          String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  country     String
   name        String
   displayName String? @map("display_name")
   centreLon   Float   @map("centre_lon")

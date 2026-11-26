@@ -24,6 +24,19 @@ describe('ViewVenue', () => {
     expect(screen.getByText('14:00 - 02:00')).toBeInTheDocument()
   })
 
+  it('links to Google Maps directions using the long address', () => {
+    render(<ViewVenue venue={makeSearchResult()} showDirections />)
+
+    expect(
+      screen.getByRole('link', { name: 'Get directions' }),
+    ).toHaveAttribute(
+      'href',
+      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+        'Elgeseter gate 1, 7030 Trondheim, Norway',
+      )}`,
+    )
+  })
+
   it('uses a singular review label for a single review', () => {
     render(
       <ViewVenue

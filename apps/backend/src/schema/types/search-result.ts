@@ -13,10 +13,12 @@ type SearchResultItem = {
   cityId: string | null
   type: 'venue' | 'city'
   name: string
+  country: string | null
   lat: number
   lon: number
   distanceKm: number | null
   address: string | null
+  longAddress: string | null
   openingHours: OpeningHours[] | null
   openingHoursNotes: OpeningHoursNote[] | null
   latestPriceSighting: PriceSighting | null
@@ -32,10 +34,12 @@ export const searchResultRef = builder
       cityId: t.exposeString('cityId', { nullable: true }),
       type: t.exposeString('type'),
       name: t.exposeString('name'),
+      country: t.exposeString('country', { nullable: true }),
       lat: t.exposeFloat('lat'),
       lon: t.exposeFloat('lon'),
       distanceKm: t.exposeFloat('distanceKm', { nullable: true }),
       address: t.exposeString('address', { nullable: true }),
+      longAddress: t.exposeString('longAddress', { nullable: true }),
       openingHours: t.expose('openingHours', {
         type: [openingHoursRef],
         nullable: { list: true, items: false },

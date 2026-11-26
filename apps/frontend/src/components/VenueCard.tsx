@@ -21,6 +21,7 @@ export function venueToSearchResult(current: venue): SearchResult {
     lat: current.lat,
     lon: current.lon,
     address: current.address,
+    longAddress: current.longAddress,
     openingHours: current.openingHours,
     openingHoursNotes: current.openingHoursNotes,
     latestPriceSighting:

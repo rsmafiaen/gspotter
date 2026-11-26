@@ -18,6 +18,7 @@ const mockGraphqlFetch = vi.mocked(graphqlFetch)
 const TRONDHEIM: City = {
   id: 'trondheim',
   name: 'Trondheim',
+  country: 'NO',
   displayName: null,
   lat: 63.4305,
   lon: 10.3951,
@@ -26,6 +27,7 @@ const TRONDHEIM: City = {
 const BERGEN: City = {
   id: 'bergen',
   name: 'Bergen',
+  country: 'NO',
   displayName: null,
   lat: 60.3943,
   lon: 5.3259,
@@ -37,6 +39,7 @@ const ALPHA = makeVenue({
   city: {
     id: TRONDHEIM.id,
     name: TRONDHEIM.name,
+    country: TRONDHEIM.country,
     lat: TRONDHEIM.lat,
     lon: TRONDHEIM.lon,
   },
@@ -47,6 +50,7 @@ const BETA = makeVenue({
   city: {
     id: TRONDHEIM.id,
     name: TRONDHEIM.name,
+    country: TRONDHEIM.country,
     lat: TRONDHEIM.lat,
     lon: TRONDHEIM.lon,
   },
@@ -57,6 +61,7 @@ const BERGEN_VENUE = makeVenue({
   city: {
     id: BERGEN.id,
     name: BERGEN.name,
+    country: BERGEN.country,
     lat: BERGEN.lat,
     lon: BERGEN.lon,
   },

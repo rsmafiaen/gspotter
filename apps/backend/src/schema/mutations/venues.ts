@@ -3,6 +3,7 @@ import type { Prisma } from '@t09-project-2/db'
 import { GraphQLError } from 'graphql'
 
 import { builder } from '../../builder.js'
+import { countryName } from '../../country.js'
 import { geocodeAddress } from '../../geocoding.js'
 import { requireAdmin } from '../shared/auth.js'
 import {
@@ -18,7 +19,7 @@ builder.mutationFields((t) => ({
       address: t.input.string({
         required: true,
         description:
-          'Street address used to look up the venue coordinates with Nominatim.',
+          'Street address used to look up the venue coordinates with Nominatim, together with the city and country.',
       }),
       cityId: t.input.string({
         required: true,
@@ -39,7 +40,7 @@ builder.mutationFields((t) => ({
 
       const city = await prisma.city.findUnique({
         where: { id: args.input.cityId },
-        select: { id: true, name: true, displayName: true },
+        select: { id: true, name: true, country: true },
       })
 
       if (city === null) {
@@ -50,7 +51,8 @@ builder.mutationFields((t) => ({
 
       const coordinates = await geocodeAddress(
         args.input.address,
-        city.displayName ?? city.name,
+        city.name,
+        countryName(city.country) ?? city.country,
       )
 
       if (coordinates === null) {
@@ -65,6 +67,7 @@ builder.mutationFields((t) => ({
         data: {
           name: args.input.name,
           address: args.input.address,
+          longAddress: coordinates.longAddress,
           lat: coordinates.lat,
           lon: coordinates.lon,
           city: { connect: { id: city.id } },
@@ -101,6 +104,11 @@ builder.mutationFields((t) => ({
         description:
           'Street address used to refresh the venue coordinates when it changes.',
       }),
+      longAddress: t.input.string({
+        required: false,
+        description:
+          'Full address used as the Google Maps directions destination. It is regenerated from Nominatim when the address or city changes.',
+      }),
       cityId: t.input.string({
         required: false,
         description:
@@ -120,7 +128,7 @@ builder.mutationFields((t) => ({
 
       const existing = await prisma.venue.findUnique({
         where: { id: args.input.id },
-        select: { id: true, address: true, cityId: true },
+        select: { id: true, address: true, longAddress: true, cityId: true },
       })
 
       if (existing === null) {
@@ -133,7 +141,7 @@ builder.mutationFields((t) => ({
       const cityId = args.input.cityId ?? existing.cityId
       const city = await prisma.city.findUnique({
         where: { id: cityId },
-        select: { id: true, name: true, displayName: true },
+        select: { id: true, name: true, country: true },
       })
 
       if (city === null) {
@@ -145,7 +153,11 @@ builder.mutationFields((t) => ({
       const addressOrCityChanged =
         address !== existing.address || cityId !== existing.cityId
       const coordinates = addressOrCityChanged
-        ? await geocodeAddress(address, city.displayName ?? city.name)
+        ? await geocodeAddress(
+            address,
+            city.name,
+            countryName(city.country) ?? city.country,
+          )
         : null
 
       if (addressOrCityChanged && coordinates === null) {
@@ -154,6 +166,11 @@ builder.mutationFields((t) => ({
         })
       }
 
+      const longAddress = args.input.longAddress?.trim()
+      const longAddressChanged =
+        longAddress != null &&
+        longAddress.length > 0 &&
+        longAddress !== existing.longAddress
       const data: Prisma.VenueUpdateInput = {
         ...(args.input.name != null ? { name: args.input.name } : {}),
         ...(args.input.address != null ? { address } : {}),
@@ -161,8 +178,16 @@ builder.mutationFields((t) => ({
           ? { city: { connect: { id: city.id } } }
           : {}),
         ...(coordinates !== null
-          ? { lat: coordinates.lat, lon: coordinates.lon }
-          : {}),
+          ? {
+              lat: coordinates.lat,
+              lon: coordinates.lon,
+              longAddress: longAddressChanged
+                ? longAddress
+                : coordinates.longAddress,
+            }
+          : longAddressChanged
+            ? { longAddress }
+            : {}),
         ...(args.input.openingHours != null
           ? {
               openingHours: {

@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useEffect, useId, useMemo, useState } from 'react'
+import { CountryLabel } from '#/components/CountryLabel'
 import { HarpIcon } from '#/components/HarpIcon'
 import type { FormEvent, KeyboardEvent } from 'react'
 
 import { graphqlFetch } from '../graphql/client'
 import { formatPrice } from '../lib/format-price'
 import { searchFilterVariables } from '../lib/search-filters'
+import type { SearchQueryParams } from '../lib/search-filters'
 import { useDebounce } from '../lib/use-debounce'
 import type { Coordinates } from '../lib/location'
 import type { SearchFilters, SearchResult } from '../types/search'
@@ -41,10 +43,12 @@ const SEARCH_QUERY = `
       cityId
       type
       name
+      country
       lat
       lon
       distanceKm
       address
+      longAddress
       openingHours {
         days
         opening
@@ -176,20 +180,33 @@ export function SearchBox({
   const showPanel = term.trim().length > 0
 
   function select(result: SearchResult) {
-    updateTerm(result.name)
     setShowAll(false)
     setActiveIndex(-1)
 
+    // Update the search term as part of the navigation. Doing it in a separate
+    // navigate call can race with the route change when switching cities.
     if (result.type === 'city') {
+      // Opening a city starts a fresh venue search, so clear the term instead
+      // of leaving the selected city's name in the box.
       void navigate({
         to: '/$cityId/venues',
         params: { cityId: result.id },
+        search: (previous: SearchQueryParams) => ({
+          ...previous,
+          q: undefined,
+        }),
       })
     } else if (result.cityId) {
       void navigate({
         to: '/$cityId/venues/$venueId',
         params: { cityId: result.cityId, venueId: result.id },
+        search: (previous: SearchQueryParams) => ({
+          ...previous,
+          q: result.name || undefined,
+        }),
       })
+    } else {
+      updateTerm(result.name)
     }
   }
 
@@ -340,6 +357,12 @@ export function SearchBox({
                         </span>
                       )}
                     </span>
+                    {result.type === 'city' && (
+                      <CountryLabel
+                        country={result.country}
+                        className="mt-0.5 block text-xs text-(--sea-ink-soft)"
+                      />
+                    )}
                     {(result.address || result.distanceKm != null) && (
                       <span className="mt-0.5 flex items-baseline justify-between gap-2 text-xs text-(--sea-ink-soft)">
                         {result.address && (

@@ -1,13 +1,18 @@
 import { GraphQLError } from 'graphql'
 
+import { countryCode, countryName } from './country.js'
+
 export interface GeocodingResult {
   lat: number
   lon: number
+  longAddress: string
 }
 
 export interface CitySearchResult {
+  id: null
   name: string
   displayName: string
+  country: string
   lat: number
   lon: number
 }
@@ -22,10 +27,16 @@ interface NominatimPlace {
   name?: string
   display_name: string
   address?: {
+    house_number?: string
+    road?: string
+    pedestrian?: string
     city?: string
     town?: string
     village?: string
     municipality?: string
+    postcode?: string
+    country?: string
+    country_code?: string
   }
 }
 
@@ -54,17 +65,56 @@ async function searchNominatim(
   return (await response.json()) as NominatimPlace[]
 }
 
+function addressParts(parts: Array<string | null | undefined>) {
+  return parts
+    .map((part) => part?.trim())
+    .filter((part): part is string => Boolean(part))
+}
+
+/**
+ * Builds the full address used for directions. Nominatim supplies the postal
+ * code and normalized street name; the city and English country name are used
+ * as fallbacks so the result is always detailed enough for Google Maps.
+ */
+function formatLongAddress(
+  address: string,
+  place: NominatimPlace,
+  city: string,
+  country: string,
+) {
+  const details = place.address
+  const street =
+    addressParts([
+      details?.road ?? details?.pedestrian,
+      details?.house_number,
+    ]).join(' ') || address.trim()
+  const locality =
+    details?.city ??
+    details?.town ??
+    details?.village ??
+    details?.municipality ??
+    city
+  const postalCity = addressParts([details?.postcode, locality]).join(' ')
+  const countryLabel =
+    countryName(details?.country_code) ?? details?.country ?? country
+
+  return addressParts([street, postalCity, countryLabel]).join(', ')
+}
+
 /**
  * Looks up the coordinates for an address using Nominatim. Returns null when
- * the address could not be found.
+ * the address could not be found. The country is added to the query so that
+ * addresses in same-named cities in different countries resolve correctly.
  */
 export async function geocodeAddress(
   address: string,
   city: string,
+  country: string,
 ): Promise<GeocodingResult | null> {
   const params = new URLSearchParams({
-    q: `${address}, ${city}`,
+    q: `${address}, ${city}, ${country}`,
     format: 'jsonv2',
+    addressdetails: '1',
     limit: '1',
   })
 
@@ -75,6 +125,7 @@ export async function geocodeAddress(
   return {
     lat: Number(results[0].lat),
     lon: Number(results[0].lon),
+    longAddress: formatLongAddress(address, results[0], city, country),
   }
 }
 
@@ -108,14 +159,21 @@ export async function searchCities(term: string): Promise<CitySearchResult[]> {
 
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
 
+    const code =
+      result.address?.country_code?.trim().toUpperCase() ??
+      countryCode(result.address?.country) ??
+      ''
+
     // Keep same-named places in different regions/countries: the display name
     // includes the administrative context that the short name omits.
     const key = result.display_name.toLocaleLowerCase('nb-NO')
 
     if (!cities.has(key)) {
       cities.set(key, {
+        id: null,
         name,
         displayName: result.display_name,
+        country: code,
         lat,
         lon,
       })

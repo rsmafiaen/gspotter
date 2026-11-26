@@ -36,6 +36,14 @@ export function useDistanceVenues({
 }: UseDistanceVenuesOptions) {
   const [viewportRadiusKm, setViewportRadiusKm] = useState(INITIAL_DISTANCE_KM)
   const [listRadiusKm, setListRadiusKm] = useState(0)
+
+  // The city page keeps its map mounted while switching cities, so the radius
+  // reached in the previous city must not carry over to the new one.
+  useEffect(() => {
+    setViewportRadiusKm(INITIAL_DISTANCE_KM)
+    setListRadiusKm(0)
+  }, [cityId])
+
   const maxDistanceLimit = filters.maxDistanceKm ?? MAX_DISTANCE_KM
   const targetRadiusKm = Math.min(
     Math.max(viewportRadiusKm, listRadiusKm),

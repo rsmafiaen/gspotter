@@ -65,7 +65,11 @@ function RecenterMap({
   useEffect(() => {
     if (lat == null || lon == null) return
 
-    map.setView([lat, lon], zoom ?? map.getZoom())
+    // Fly instead of jumping so the map glides over to a newly selected city.
+    map.flyTo([lat, lon], zoom ?? map.getZoom(), {
+      duration: 1.2,
+      easeLinearity: 0.25,
+    })
   }, [lat, lon, map, zoom])
 
   return null

@@ -18,6 +18,7 @@ const city = makeSearchResult({
   cityId: null,
   type: 'city',
   name: 'Trondheim',
+  country: 'NO',
   address: null,
   openingHours: null,
   latestPriceSighting: null,
@@ -135,6 +136,8 @@ describe('SearchBox', () => {
     expect(options).toHaveLength(2)
     expect(options[0]).toHaveTextContent('Trondheim')
     expect(options[0]).toHaveTextContent('City')
+    expect(options[0]).toHaveTextContent('🇳🇴')
+    expect(options[0]).toHaveTextContent('Norway')
     expect(options[1]).toHaveTextContent('Brewdog')
     expect(options[1]).toHaveTextContent('Pub')
     expect(options[1]).toHaveTextContent('Elgeseter gate 1')
@@ -222,6 +225,9 @@ describe('SearchBox', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/trondheim/venues')
     })
+
+    // Opening a city clears the search so the page starts with an empty box.
+    expect(router.state.location.search).toEqual({})
   })
 
   it('navigates to a venue page when a venue is selected', async () => {

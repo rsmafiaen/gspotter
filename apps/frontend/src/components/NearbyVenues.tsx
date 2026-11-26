@@ -133,10 +133,6 @@ export function NearbyVenuesContent({
               >
                 Show all venues in {venues[0].cityName}
               </Link>
-              <span className="inline-flex items-center font-sans text-sm">
-                Not in {venues[0].cityName}? Search for your city in the search
-                bar above!
-              </span>
             </div>
           )}
 

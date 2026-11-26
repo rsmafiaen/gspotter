@@ -1,6 +1,7 @@
 export interface VenueCity {
   id: string
   name: string
+  country: string
   displayName?: string | null
   lat: number
   lon: number
@@ -40,6 +41,7 @@ export interface venue {
   id: string
   name: string
   address: string
+  longAddress: string
   lat: number
   lon: number
   city: VenueCity

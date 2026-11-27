@@ -2,7 +2,7 @@
 
 ### Site deployed to [http://it2810-09.idi.ntnu.no/project2](http://it2810-09.idi.ntnu.no/project2), backend deployed to [http://it2810-09.idi.ntnu.no:3001](http://it2810-09.idi.ntnu.no:3001)
 
-> #### !NB: We use location services in our app to use the users location to find nearby pubs. The JS geolocation API is blocked on most browsers if the site is not encrypted (https) or a loopback (localhost), so to see the full capabilities of our site, please clone the repo and check out the site on `localhost:3000/project2`
+> #### !NB: We use location services in our app to use the users location to find nearby pubs. The JS geolocation API is blocked on most browsers if the site is not encrypted (https) or a loopback (localhost), so to see the full capabilities of our site, please clone the repo and check out the site on `localhost:3000/project2` or go to (https://gspotter.rsmafia.org/) (it takes 15-30 secs to load in)
 
 Our inital spec, written for the first deliverable, and what we are basing the development on, is outlined in [./docs/inital-plan.md](./docs/initial-plan.md)
 
@@ -164,15 +164,15 @@ Most recent commit hash at time of hand-in: [`054801b`](https://git.ntnu.no/IT28
 
 ### 3rd hand-in of project 2
 
-Handed in TDB
+Handed in Nov 13th
 
-Most recent commit hash at time of hand-in: [`6ed8255`](https://git.ntnu.no/IT2810-H26/T09-Project-2/tree/6ed82554ed10bd7797feb405d391db1cc6071e92)
+Most recent commit hash at time of hand-in: [`e2f7ff3`](https://git.ntnu.no/IT2810-H26/T09-Project-2/tree/e2f7ff339a25deb5eebd9a41829e02d7aeafe96c)
 
 ### Final hand-in of project 2
 
-Handed in TDB
+Handed in Nov 27th
 
-Most recent commit hash at time of hand-in: [`TDB`](<>) (Will update if there is a more recent version in the future)
+Most recent commit hash at time of hand-in: [`c3e9899`](https://git.ntnu.no/IT2810-H26/T09-Project-2/tree/c3e98990d621bb5e9980c19e93837c38d86f943e)
 
 ## AI declaration
 
@@ -190,6 +190,8 @@ Essentially the same as handin 2
 
 ### 4th hand-in
 
-While outside the scope of the course, we did deploy to Azure. The IaC (terraform code) was initially developed without help from AI, but debugged and refined with AI. The dockerfiles are AI generated, though explicitly guided to use the human-written dockerfiles from monoweb (The student association Online's website [(github.com/dotkom/monoweb)](https://github.com/dotkom/monoweb)) as referance.
+While outside the scope of the course, we did deploy to Azure. The IaC (terraform code) was initially developed without help from AI, but debugged and refined with AI. The dockerfiles are AI generated, though explicitly guided to use the human-written dockerfiles from monoweb (The student association Online's website [(github.com/dotkom/monoweb)](https://github.com/dotkom/monoweb)) as reference.
 
-cont...
+### Final hand-in
+
+AI has been mostly used to resolve smaller fixes and debugging in this final hand-in similar to how it's described in hand-in 2. As we did not keep a timesheet throughout the project we used AI to summarize a rough timesheet based on our commit history in the Github. AI was also used to help and fix grammar and structure in [./docs/updated-spec.md](./docs/updated-spec.md)

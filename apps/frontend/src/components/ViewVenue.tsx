@@ -38,7 +38,7 @@ export function ViewVenue({
             } ${(venue.reviewCount ?? 0) === 1 ? 'review' : 'reviews'}`}
             className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-bold text-(--sea-ink)"
           >
-            <span>Average rating:</span>
+            <span className="hidden sm:block">Average rating:</span>
             <HarpIcon />
             <span>{venue.averageRating.toFixed(1)}</span>
             <span className="sr-only">

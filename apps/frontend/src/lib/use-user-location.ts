@@ -18,7 +18,7 @@ export interface UserLocationState {
 }
 
 /**
- * Resolves the user's position, reusing the cached copy for 24 hours and
+ * Resolves the user's position, reusing the cached copy for one hour and
  * falling back to the announced mock position when geolocation is unavailable.
  */
 export function useUserLocation(): UserLocationState {
@@ -51,7 +51,7 @@ export function useUserLocation(): UserLocationState {
     }
   }, [])
 
-  // Reuse the location from the last 24 hours, otherwise ask the browser once.
+  // Reuse the location from the last hour, otherwise ask the browser once.
   useEffect(() => {
     if (initialized.current) return
     initialized.current = true

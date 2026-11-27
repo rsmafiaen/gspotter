@@ -4,7 +4,7 @@ export interface Coordinates {
 }
 
 const LOCATION_STORAGE_KEY = 'g-spotter:location'
-const LOCATION_TTL_MS = 24 * 60 * 60 * 1000
+const LOCATION_TTL_MS = 1 * 60 * 60 * 1000
 
 /**
  * Fallback position used when the browser cannot share the user's real one.
@@ -32,7 +32,7 @@ export function usesMockLocation(): boolean {
 }
 
 interface StoredLocation extends Coordinates {
-  savedAt: number
+  expiry: number
 }
 
 export type LocationErrorCode =
@@ -61,7 +61,7 @@ function clearStoredLocation() {
 }
 
 /**
- * Reads the cached coordinates if they are younger than one day.
+ * Reads the cached coordinates if they are younger than one hour.
  * Expired or malformed entries are removed so the next visit asks again.
  */
 export function readStoredLocation(now = Date.now()): Coordinates | null {
@@ -82,8 +82,8 @@ export function readStoredLocation(now = Date.now()): Coordinates | null {
     if (
       !isFiniteNumber(stored.lat) ||
       !isFiniteNumber(stored.lon) ||
-      !isFiniteNumber(stored.savedAt) ||
-      now - stored.savedAt >= LOCATION_TTL_MS
+      !isFiniteNumber(stored.expiry) ||
+      now >= stored.expiry
     ) {
       clearStoredLocation()
       return null
@@ -99,7 +99,10 @@ export function readStoredLocation(now = Date.now()): Coordinates | null {
 export function writeStoredLocation(coordinates: Coordinates) {
   if (typeof window === 'undefined') return
 
-  const stored: StoredLocation = { ...coordinates, savedAt: Date.now() }
+  const stored: StoredLocation = {
+    ...coordinates,
+    expiry: Date.now() + LOCATION_TTL_MS,
+  }
 
   try {
     window.localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(stored))
@@ -172,7 +175,7 @@ export function requestBrowserLocation(): Promise<Coordinates> {
   })
 }
 
-/** Requests a fresh position and stores it for the next 24 hours. */
+/** Requests a fresh position and stores it for the next hour. */
 export async function requestAndStoreLocation(): Promise<Coordinates> {
   const coordinates = await requestBrowserLocation()
   writeStoredLocation(coordinates)

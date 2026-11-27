@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { HarpIcon } from '#/components/HarpIcon'
+import { OpenStatusChip } from '#/components/OpenStatusChip'
 import { formatOpeningHours } from '#/lib/format-opening-hours'
 import { formatPrice } from '#/lib/format-price'
 import { useUserTimeZone } from '#/lib/use-user-time-zone'
@@ -36,8 +37,14 @@ export function NearbyVenueRow({
 }) {
   return (
     <>
-      <span className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{venue.name}</span>
+      <span className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="font-semibold">{venue.name}</span>
+          <OpenStatusChip
+            openingHours={venue.openingHours}
+            timeZone={timeZone}
+          />
+        </span>
         {venue.averageRating != null && (
           <span
             title={`Average rating ${venue.averageRating.toFixed(1)} out of 5 from ${

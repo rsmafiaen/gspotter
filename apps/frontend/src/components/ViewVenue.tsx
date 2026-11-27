@@ -1,5 +1,6 @@
 import { IconRouteSquare } from '@tabler/icons-react'
 import { HarpIcon } from '#/components/HarpIcon'
+import { OpenStatusChip } from '#/components/OpenStatusChip'
 import {
   formatOpeningDays,
   formatOpeningTime,
@@ -22,7 +23,13 @@ export function ViewVenue({
     <article className="rounded-2xl bg-(--surface-strong) p-5 text-(--sea-ink)">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="mt-1 text-xl font-extrabold">{venue.name}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="mt-1 text-xl font-extrabold">{venue.name}</h2>
+            <OpenStatusChip
+              openingHours={venue.openingHours}
+              timeZone={timeZone}
+            />
+          </div>
         </div>
         {venue.averageRating != null && (
           <p

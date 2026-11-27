@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { CountryLabel } from '#/components/CountryLabel'
 import { HarpIcon } from '#/components/HarpIcon'
+import { OpenStatusChip } from '#/components/OpenStatusChip'
 import type { FormEvent, KeyboardEvent } from 'react'
 
 import { graphqlFetch } from '../graphql/client'
@@ -10,6 +11,7 @@ import { formatPrice } from '../lib/format-price'
 import { searchFilterVariables } from '../lib/search-filters'
 import type { SearchQueryParams } from '../lib/search-filters'
 import { useDebounce } from '../lib/use-debounce'
+import { useUserTimeZone } from '../lib/use-user-time-zone'
 import type { Coordinates } from '../lib/location'
 import type { SearchFilters, SearchResult } from '../types/search'
 
@@ -122,6 +124,7 @@ export function SearchBox({
   const searchTerm = useSearch({ from, select: (search) => search.q })
   const inputId = useId()
   const listId = useId()
+  const timeZone = useUserTimeZone()
 
   const term = searchTerm ?? ''
   // The URL is the source of truth for the term, but the request should only
@@ -337,6 +340,13 @@ export function SearchBox({
                         <span className="ml-2 rounded-full px-1.5 py-0.5 text-[0.65rem] font-bold tracking-wide uppercase text-(--sea-ink-soft)">
                           {typeLabel(result)}
                         </span>
+                        {result.type === 'venue' && (
+                          <OpenStatusChip
+                            openingHours={result.openingHours}
+                            timeZone={timeZone}
+                            className="ml-2"
+                          />
+                        )}
                       </span>
                       {result.averageRating != null && (
                         <span

@@ -19,7 +19,7 @@ variable "neon_api_key" {
 
 variable "domain" {
   type    = string
-  default = "graesberg.com"
+  default = "rsmafia.org"
 }
 
 variable "app_subdomain" {

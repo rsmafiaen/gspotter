@@ -28,7 +28,7 @@ export default function MockLocationNotice() {
         </a>{' '}
         or the
         <a
-          href={'https://gspotter.graesberg.com'}
+          href={'https://gspotter.rsmafia.org'}
           target="_blank"
           rel="norefferer"
         >

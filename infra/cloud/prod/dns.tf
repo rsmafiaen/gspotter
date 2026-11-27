@@ -60,8 +60,10 @@ resource "tls_cert_request" "origin" {
 }
 
 resource "cloudflare_origin_ca_certificate" "origin" {
-  csr                = tls_cert_request.origin.cert_request_pem
-  hostnames          = [local.app_fqdn, var.domain, "*.${var.domain}"]
+  csr = tls_cert_request.origin.cert_request_pem
+  // Cloudflare returns hostnames sorted, so keep the config ordered to avoid
+  // a perpetual destroy/create diff.
+  hostnames          = sort([local.app_fqdn, var.domain, "*.${var.domain}"])
   request_type       = "origin-rsa"
   requested_validity = 5475 // 15 years
 }
@@ -90,8 +92,17 @@ resource "azurerm_container_app_environment_certificate" "origin" {
 }
 
 // Let the asuid TXT record propagate before Azure validates domain ownership.
+// The triggers make the wait re-run whenever the domain or zone changes (e.g.
+// migrating zones); otherwise an existing sleep is reused and Azure can
+// validate before the new records have propagated.
 resource "time_sleep" "dns_propagation" {
-  depends_on      = [cloudflare_dns_record.app_asuid]
+  depends_on = [cloudflare_dns_record.app_asuid]
+
+  triggers = {
+    zone_id  = var.cloudflare_zone_id
+    app_fqdn = local.app_fqdn
+  }
+
   create_duration = "60s"
 }
 

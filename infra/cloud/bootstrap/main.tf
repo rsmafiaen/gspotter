@@ -38,7 +38,7 @@ resource "azurerm_storage_container" "bootstrap" {
 }
 
 resource "azurerm_role_assignment" "blob_data_owner" {
-	scope = azurerm_storage_account.bootstrap.id
-	role_definition_name = "Storage Blob Data Owner"
-	principal_id = "0e18a31c-3e2e-4901-87f8-9cdfdd922242"
+  scope                = azurerm_storage_account.bootstrap.id
+  role_definition_name = "Storage Blob Data Owner"
+  principal_id         = "0e18a31c-3e2e-4901-87f8-9cdfdd922242"
 }

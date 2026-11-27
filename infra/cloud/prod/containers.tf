@@ -118,8 +118,8 @@ resource "azurerm_container_app" "backend_container" {
 
 # ------------------------------------------------------------------
 # Frontend - TanStack Start / Nitro on port 3000.
-# The only publicly exposed app; served at gspotter.graesberg.com through
-# Cloudflare. Nitro proxies /graphql to the internal backend and SSR
+# The only publicly exposed app; served at the domain configured in vars.tf
+# through Cloudflare. Nitro proxies /graphql to the internal backend and SSR
 # loaders fetch BACKEND_URL directly.
 # ------------------------------------------------------------------
 

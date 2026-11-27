@@ -6,6 +6,8 @@
 
 Our inital spec, written for the first deliverable, and what we are basing the development on, is outlined in [./docs/inital-plan.md](./docs/initial-plan.md)
 
+The updated specification, including what was actually implemented and the reasoning behind our technical choices, is in [./docs/updated-spec.md](./docs/updated-spec.md)
+
 Password for admin page access is "guinness"
 
 ## Index

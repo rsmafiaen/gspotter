@@ -76,15 +76,13 @@ Users should be able to filter by:
 Results can be sorted by:
 
 - distance
-- price per selected volume
+- price
 - rating
 - number of ratings
 - name
 - last updated
 
 Filtering and sorting will be performed by the backend/database rather than only on the results already loaded by the client.
-
-For prices, we will distinguish between the **actual price** and a **normalized price**. This allows, for example, NOK 89 for 0.4 L to be compared with NOK 109 for 0.5 L by calculating the price per litre, without hiding the original price.
 
 ## Presentation
 

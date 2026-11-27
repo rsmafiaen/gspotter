@@ -340,7 +340,7 @@ pre code {
 .demo-alert {
   border: 1px solid rgba(193, 126, 42, 0.3);
   border-radius: 1rem;
-  background: rgba(193, 126, 42, 0.1);
+  background: rgba(193, 126, 42, 0.9);
   color: var(--sea-ink);
   padding: 1rem;
 }

@@ -32,6 +32,7 @@ export default function MockLocationNotice() {
           target="_blank"
           rel="norefferer"
         >
+          {' '}
           public Azure deployment
         </a>{' '}
         and run the website on localhost.
